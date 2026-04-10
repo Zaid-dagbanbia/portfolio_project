@@ -1,80 +1,63 @@
 import * as cdk from 'aws-cdk-lib';
-import * as amplify from '@aws-cdk/aws-amplify-alpha';
-import * as codebuild from 'aws-cdk-lib/aws-codebuild';
+import * as amplify from '@aws-cdk/aws-amplify-alpha'
+import * as codebuild from 'aws-cdk-lib/aws-codebuild'
 import { Construct } from 'constructs';
+import { version } from 'os';
+// import * as sqs from 'aws-cdk-lib/aws-sqs';
 
 export class PortfolioInfrastructureStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
     super(scope, id, props);
 
-    // The code that defines your stack goes here
+    // Amplify Application
 
-    // example resource
-    // const queue = new sqs.Queue(this, 'PortfolioInfrastructureQueue', {
-    //   visibilityTimeout: cdk.Duration.seconds(300)
-    // });
-
-    //Amplify Application
-    const amplifyApp = new amplify.App(this,'PortfolioApplication',{
-      appName: 'Portfolio',
-      // Connect to my github repo
+    const amplifyApp = new amplify.App(this, 'PortfolioApplication1',{
+      appName: 'Portfolio1',
       sourceCodeProvider: new amplify.GitHubSourceCodeProvider({
-        owner:'Zaid-dagbanbia',
-        repository: 'portfolio-cloud',
+        owner: 'Zaid-dagbanbia',
+        repository: 'portfolio_project',
         oauthToken: cdk.SecretValue.secretsManager('github-token')
       }),
+
       // Build Specification
+
       buildSpec: codebuild.BuildSpec.fromObjectToYaml({
-        version: '1.0',
+        version:'1.0',
         frontend:{
           phases:{
             preBuild:{
-              commands:[
+              commands: [
                 'echo "starting this build"',
-                'cd portfolio-cloud',
+                'cd portfolio',
                 'npm install'
-              ]
+              ],
             },
             build:{
               commands:[
-                'echo "building our next.js app..."',
+                'echo "building our nextjs app....." ',
                 'npm run build',
                 'echo "build is completed"'
               ],
             },
           },
           artifacts:{
-            baseDirectory: 'portfolio-cloud/out',
-            files: ['**/*'],
+            baseDirectory: 'portfolio/out',
+            files:['**/*'],
           },
-          cache: {
+          cache:{
             paths: [
-              'node_modules/**/*',
-              '.next/cache/**/*'
+              'portfolio/node_modules/**/*',
+              'portfolio/.next/cache/**/*'
             ]
           }
         }
-
       })
-      
-
 
     })
-    
-    // Add main branch with auto build enabled
-    const mainBranch = amplifyApp.addBranch('main', {
-      autoBuild: true,
-      stage: 'PRODUCTION'  // Set as production branch
-    });
+    const mainBranck = amplifyApp.addBranch('main',{
+      autoBuild:true
+    })
 
-    // Output the Amplify app URL
-    new cdk.CfnOutput(this, 'AmplifyAppURL', {
-      value: `https://${amplifyApp.defaultDomain}`,
-    });
     
-    // Output the branch URL
-    new cdk.CfnOutput(this, 'MainBranchURL', {
-      value: `https://main.${amplifyApp.defaultDomain}`,
-    });
   }
 }
